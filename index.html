@@ -1,0 +1,493 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Exam Countdown Planner</title>
+
+<style>
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+    font-family: 'Segoe UI', sans-serif;
+}
+
+body {
+    background: linear-gradient(135deg, #141e30, #243b55);
+    color: white;
+    min-height: 100vh;
+    padding: 30px 15px;
+}
+
+.container {
+    max-width: 950px;
+    margin: auto;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 30px;
+}
+
+header h1 {
+    font-size: 36px;
+    color: #00e5ff;
+}
+
+header p {
+    color: #cbd5e1;
+    margin-top: 10px;
+}
+
+.card {
+    background: rgba(255,255,255,0.09);
+    padding: 25px;
+    border-radius: 18px;
+    margin-bottom: 22px;
+    border: 1px solid rgba(255,255,255,0.15);
+    box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+}
+
+h2 {
+    color: #00e5ff;
+    margin-bottom: 18px;
+}
+
+label {
+    display: block;
+    margin: 12px 0 7px;
+}
+
+input {
+    width: 100%;
+    padding: 12px;
+    border-radius: 8px;
+    border: none;
+    outline: none;
+    font-size: 15px;
+}
+
+button {
+    padding: 12px 20px;
+    border: none;
+    border-radius: 8px;
+    background: linear-gradient(90deg,#00c6ff,#0072ff);
+    color: white;
+    font-weight: bold;
+    cursor: pointer;
+    margin-top: 12px;
+}
+
+button:hover {
+    opacity: 0.85;
+    transform: scale(1.02);
+}
+
+.topic-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 10px;
+}
+
+.topic-row input {
+    flex: 1;
+}
+
+.remove {
+    background: #ff4757;
+    margin-top: 0;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3,1fr);
+    gap: 15px;
+    text-align: center;
+}
+
+.stat {
+    background: rgba(0,229,255,0.12);
+    padding: 20px;
+    border-radius: 12px;
+}
+
+.stat h3 {
+    font-size: 28px;
+    color: #00e5ff;
+}
+
+.stat p {
+    font-size: 13px;
+    margin-top: 5px;
+}
+
+.progress {
+    height: 12px;
+    background: #334155;
+    border-radius: 20px;
+    margin-top: 15px;
+    overflow: hidden;
+}
+
+.progress-bar {
+    height: 100%;
+    width: 0%;
+    background: #00e5ff;
+    transition: 0.4s;
+}
+
+.day {
+    background: rgba(255,255,255,0.08);
+    padding: 16px;
+    border-radius: 10px;
+    margin: 12px 0;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+}
+
+.day input {
+    width: 20px;
+    height: 20px;
+}
+
+.day small {
+    color: #a5b4fc;
+}
+
+.revision {
+    border-left: 5px solid #facc15;
+}
+
+@media(max-width:600px) {
+    .stats {
+        grid-template-columns: 1fr;
+    }
+
+    header h1 {
+        font-size: 27px;
+    }
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<header>
+    <h1>🎓 Exam Countdown</h1>
+    <p>Plan Smart. Study Better. Achieve More.</p>
+</header>
+
+<div class="card">
+    <h2>📅 Exam Details</h2>
+
+    <label>Enter Exam Name</label>
+    <input type="text" id="examName" placeholder="Example: Semester Examination">
+
+    <label>Select Exam Date</label>
+    <input type="date" id="examDate">
+
+    <label>Number of Revision Buffer Days</label>
+    <input type="number" id="buffer" value="2" min="0">
+
+    <label>Enter Syllabus Topics</label>
+
+    <div id="topics">
+        <div class="topic-row">
+            <input type="text" placeholder="Enter Chapter 1">
+        </div>
+    </div>
+
+    <button onclick="addTopic()">+ Add Topic</button>
+    <button onclick="generatePlan()">Generate Study Plan 🚀</button>
+</div>
+
+<div class="card">
+    <h2>⏳ Exam Countdown</h2>
+
+    <div class="stats">
+        <div class="stat">
+            <h3 id="days">--</h3>
+            <p>Days Remaining</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="total">0</h3>
+            <p>Total Topics</p>
+        </div>
+
+        <div class="stat">
+            <h3 id="completed">0</h3>
+            <p>Completed Topics</p>
+        </div>
+    </div>
+</div>
+
+<div class="card">
+    <h2>📊 Study Progress</h2>
+    <div class="progress">
+        <div class="progress-bar" id="progressBar"></div>
+    </div>
+    <p id="progressText" style="margin-top:10px;">0% Completed</p>
+</div>
+
+<div class="card">
+    <h2>🗓️ Your Study Schedule</h2>
+    <div id="schedule">
+        <p>Add your exam date and syllabus to generate your timetable.</p>
+    </div>
+</div>
+
+</div>
+
+<script>
+
+let topics = [];
+let completedTopics = [];
+
+const today = new Date();
+today.setHours(0,0,0,0);
+
+document.getElementById("examDate").min =
+    new Date().toISOString().split("T")[0];
+
+function addTopic() {
+
+    const div = document.createElement("div");
+    div.className = "topic-row";
+
+    div.innerHTML = `
+        <input type="text" placeholder="Enter another topic">
+        <button class="remove" onclick="this.parentElement.remove()">X</button>
+    `;
+
+    document.getElementById("topics").appendChild(div);
+}
+
+function generatePlan() {
+
+    const examName = document.getElementById("examName").value || "My Exam";
+    const examDateValue = document.getElementById("examDate").value;
+    const buffer = parseInt(document.getElementById("buffer").value);
+
+    if (!examDateValue) {
+        alert("Please select your exam date!");
+        return;
+    }
+
+    const examDate = new Date(examDateValue + "T00:00:00");
+    const diff = Math.ceil((examDate - today) / 86400000);
+
+    if (diff < 1) {
+        alert("Please select a future exam date!");
+        return;
+    }
+
+    if (isNaN(buffer) || buffer < 0) {
+        alert("Please enter valid revision days!");
+        return;
+    }
+
+    topics = [];
+
+    document.querySelectorAll("#topics input").forEach(input => {
+        if (input.value.trim()) {
+            topics.push(input.value.trim());
+        }
+    });
+
+    if (topics.length === 0) {
+        alert("Please enter at least one topic!");
+        return;
+    }
+
+    if (diff <= buffer) {
+        alert("Not enough days available for the selected revision buffer!");
+        return;
+    }
+
+    const studyDays = diff - buffer;
+
+    if (topics.length > studyDays) {
+        alert("Not enough study days! Reduce topics or revision buffer.");
+        return;
+    }
+
+    completedTopics = [];
+
+    const schedule = document.getElementById("schedule");
+    schedule.innerHTML = `<h3>${examName}</h3><br>`;
+
+    const startDate = new Date(today);
+
+    let topicIndex = 0;
+
+    for (let day = 0; day < diff; day++) {
+
+        const currentDate = new Date(startDate);
+        currentDate.setDate(startDate.getDate() + day);
+
+        const dateText = currentDate.toLocaleDateString(
+            "en-IN",
+            {day:"numeric", month:"short", year:"numeric"}
+        );
+
+        let content = "";
+        let revisionClass = "";
+
+        if (day < studyDays) {
+
+            const remainingTopics = topics.length - topicIndex;
+            const remainingDays = studyDays - day;
+
+            const count = Math.ceil(remainingTopics / remainingDays);
+
+            const assigned = topics.slice(
+                topicIndex,
+                topicIndex + count
+            );
+
+            topicIndex += count;
+
+            content = assigned.map((topic, index) => {
+
+                const id = "topic_" + topics.indexOf(topic);
+
+                return `
+                    <label style="display:flex;gap:10px;align-items:center;margin:7px 0;">
+                        <input type="checkbox"
+                        class="task-check"
+                        data-topic="${topics.indexOf(topic)}"
+                        onchange="updateProgress()"
+                        style="width:18px;">
+                        ${topic}
+                    </label>
+                `;
+
+            }).join("");
+
+        } else {
+
+            revisionClass = "revision";
+
+            content = `
+                <strong>🔄 Revision Day</strong>
+                <p>Revise completed chapters and practice important questions.</p>
+            `;
+        }
+
+        schedule.innerHTML += `
+            <div class="day ${revisionClass}">
+                <div style="width:100%">
+                    <strong>Day ${day + 1} - ${dateText}</strong>
+                    ${content}
+                </div>
+            </div>
+        `;
+    }
+
+    schedule.innerHTML += `
+        <div class="day" style="border-left:5px solid #22c55e">
+            <div>
+                <strong>🎯 EXAM DAY - ${examDate.toLocaleDateString("en-IN")}</strong>
+                <p>Stay confident and do your best!</p>
+            </div>
+        </div>
+    `;
+
+    document.getElementById("days").innerText = diff;
+    document.getElementById("total").innerText = topics.length;
+
+    updateProgress();
+
+    localStorage.setItem("examPlan", JSON.stringify({
+        examName,
+        examDateValue,
+        buffer,
+        topics,
+        schedule: schedule.innerHTML
+    }));
+}
+
+function updateProgress() {
+
+    const checkboxes = document.querySelectorAll(".task-check");
+
+    const total = checkboxes.length;
+
+    const completed = document.querySelectorAll(
+        ".task-check:checked"
+    ).length;
+
+    const percentage = total === 0
+        ? 0
+        : Math.round((completed / total) * 100);
+
+    document.getElementById("completed").innerText = completed;
+
+    document.getElementById("progressBar").style.width =
+        percentage + "%";
+
+    document.getElementById("progressText").innerText =
+        percentage + "% Completed";
+
+    localStorage.setItem("completedTasks",
+        JSON.stringify(
+            [...checkboxes].map(box => box.checked)
+        )
+    );
+}
+
+window.onload = function() {
+
+    const saved = JSON.parse(localStorage.getItem("examPlan"));
+
+    if (saved) {
+
+        document.getElementById("examName").value = saved.examName;
+        document.getElementById("examDate").value = saved.examDateValue;
+        document.getElementById("buffer").value = saved.buffer;
+
+        document.getElementById("topics").innerHTML = "";
+
+        saved.topics.forEach(topic => {
+
+            const div = document.createElement("div");
+            div.className = "topic-row";
+
+            const input = document.createElement("input");
+            input.value = topic;
+
+            const button = document.createElement("button");
+            button.className = "remove";
+            button.innerText = "X";
+            button.onclick = () => div.remove();
+
+            div.append(input, button);
+
+            document.getElementById("topics").appendChild(div);
+        });
+
+        generatePlan();
+
+        const savedChecks = JSON.parse(
+            localStorage.getItem("completedTasks") || "[]"
+        );
+
+        document.querySelectorAll(".task-check").forEach((box, i) => {
+            box.checked = savedChecks[i] || false;
+        });
+
+        updateProgress();
+    }
+};
+
+</script>
+
+</body>
+</html>
+```
